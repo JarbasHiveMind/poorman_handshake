@@ -19,7 +19,7 @@ Securely exchange symmetric encryption keys over insecure channels using a Noise
 pip install poorman_handshake
 ```
 
-Requires Python 3.10+, `pycryptodomex >= 3.19.1`, `noiseprotocol >= 0.3.1`, `argon2-cffi >= 21.3.0`, and `zxcvbn >= 4.4.28` (for password-strength checking).
+Requires Python 3.11+, `pycryptodomex >= 3.19.1`, `noiseprotocol >= 0.3.1`, `argon2-cffi >= 21.3.0`, and `zxcvbn >= 4.4.28` (for password-strength checking).
 
 ## Quick Start
 

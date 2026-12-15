@@ -8,7 +8,7 @@ description = "poor man's key exchange, powered by RSA"
 readme = "README.md"
 authors = [{ name = "jarbasAI", email = "jarbasai@mailfence.com" }]
 license = "Apache-2.0"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 keywords = ["hivemind", "crypto", "handshake", "rsa", "key-exchange"]
 dynamic = ["version"]
 dependencies = [

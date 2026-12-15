@@ -34,7 +34,7 @@ for the wire format.
   or network dependency — the suite exercises handshakes in-process, both
   peers instantiated locally.
 - CI (`.github/workflows/`) runs the shared OVOS build-tests matrix on Python
-  3.10–3.13, ruff lint, coverage, and license-check.
+  3.11–3.13, ruff lint, coverage, and license-check.
 - `uv`, never `pip`. If latest prereleases fail to install or resolve, that is a
   bug to FIX at the source, not to work around with a pin downgrade.
 
