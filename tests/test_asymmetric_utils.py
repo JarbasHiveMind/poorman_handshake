@@ -139,6 +139,32 @@ def test_export_rsa_key_tightens_an_existing_file(tmp_path):
     assert path.read_text() == secret
 
 
+def test_export_rsa_key_keeps_the_old_file_when_the_mode_cannot_be_set(
+        tmp_path, monkeypatch):
+    _public, secret = create_RSA_key()
+    path = tmp_path / "key.pem"
+    path.write_bytes(b"old key")
+
+    def refuse(fd, mode):
+        raise PermissionError("not the owner")
+
+    monkeypatch.setattr(os, "fchmod", refuse)
+    with pytest.raises(PermissionError):
+        export_RSA_key(secret, str(path))
+
+    assert path.read_bytes() == b"old key"
+
+
+def test_export_rsa_key_leaves_no_bytes_of_a_longer_file(tmp_path):
+    _public, secret = create_RSA_key()
+    path = tmp_path / "key.pem"
+    path.write_bytes(b"x" * 10000)
+
+    export_RSA_key(secret, str(path))
+
+    assert path.read_bytes() == secret.encode("utf-8")
+
+
 def test_export_rsa_key_keeps_public_key_default_permissions(tmp_path):
     previous = os.umask(0o022)
     try:

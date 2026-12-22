@@ -9,6 +9,8 @@ from Cryptodome.Hash import SHA256
 from Cryptodome.PublicKey import RSA
 from Cryptodome.Signature import pss
 
+from poorman_handshake._private_file import write_private
+
 
 def export_private_key(path, key=None):
     """
@@ -66,7 +68,8 @@ def export_RSA_key(key: Union[str, bytes, RSA.RsaKey], path: str):
     """
     Exports an RSA key (public or private) to a file in PEM format.
     Private-key files get owner-only permissions (0600), also when the file
-    already exists. Windows ignores this mode.
+    already exists. Windows ignores this mode. If the mode cannot be set, raise
+    ``PermissionError`` and leave the old file unchanged.
 
     Args:
         key (Union[str, bytes, RSA.RsaKey]): The RSA key to export. Can be a string, bytes, or an RSA.RsaKey object.
@@ -95,12 +98,7 @@ def export_RSA_key(key: Union[str, bytes, RSA.RsaKey], path: str):
             # reject input that the write itself can handle.
             pass
     if private:
-        flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC
-        with os.fdopen(os.open(path, flags, 0o600), "wb") as f:
-            # the os.open mode does not apply to an existing file
-            if hasattr(os, "fchmod"):  # absent on Windows before Python 3.13
-                os.fchmod(f.fileno(), 0o600)
-            f.write(key)
+        write_private(path, key)
     else:
         with open(path, "wb") as f:
             f.write(key)

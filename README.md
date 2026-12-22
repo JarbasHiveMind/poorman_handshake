@@ -237,7 +237,7 @@ Low-level RSA operations in `poorman_handshake.asymmetric.utils`:
 - `hybrid_encrypt_RSA(public_key, plaintext) -> bytes`: RSA + AES-GCM for arbitrary-length payloads.
 - `hybrid_decrypt_RSA(secret_key, ciphertext) -> bytes`: Decrypt hybrid ciphertext.
 - `load_RSA_key(path) -> RSA.RsaKey`: Load PEM key from file.
-- `export_RSA_key(key, path) -> None`: Save a PEM key to file. A private-key file gets owner-only permissions (0600), also when the file already exists; encrypted DER is not recognized as a private key. Public-key files keep the permissions allowed by the process umask. Windows gets no owner-only protection from this mode.
+- `export_RSA_key(key, path) -> None`: Save a PEM key to file. A private-key file gets owner-only permissions (0600), also when the file already exists; encrypted DER is not recognized as a private key. If the mode cannot be set, for example on a file that another user owns, the export raises `PermissionError` and leaves the old file unchanged. Public-key files keep the permissions allowed by the process umask. Windows gets no owner-only protection from this mode.
 
 ## Symmetric Path (Password Utilities)
 

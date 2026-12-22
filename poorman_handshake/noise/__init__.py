@@ -24,7 +24,6 @@ Supported patterns (cipher suite: X25519 + ChaCha20-Poly1305 + SHA-256):
 """
 
 import hashlib
-import os
 from binascii import hexlify, unhexlify
 from os.path import isfile
 from typing import Optional, Tuple, Union
@@ -33,6 +32,8 @@ from argon2.low_level import Type, hash_secret_raw
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey
 from noise.connection import Keypair, NoiseConnection
+
+from poorman_handshake._private_file import write_private
 
 XX_PSK2 = b"Noise_XXpsk2_25519_ChaChaPoly_SHA256"
 KK_PSK0 = b"Noise_KKpsk0_25519_ChaChaPoly_SHA256"
@@ -189,12 +190,7 @@ class NoiseHandShake:
 
     def export_private_key(self, path: str):
         """Persists the static X25519 private key to a hex-encoded file."""
-        flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC
-        with os.fdopen(os.open(path, flags, 0o600), "wb") as f:
-            # the os.open mode does not apply to an existing file
-            if hasattr(os, "fchmod"):  # absent on Windows before Python 3.13
-                os.fchmod(f.fileno(), 0o600)
-            f.write(hexlify(self._private_bytes()))
+        write_private(path, hexlify(self._private_bytes()))
 
     @property
     def pubkey(self) -> str:
