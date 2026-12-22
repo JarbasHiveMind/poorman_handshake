@@ -127,6 +127,44 @@ def test_export_rsa_key_writes_rsa_private_key_object_owner_only(tmp_path):
     assert mode & 0o077 == 0, f"private key mode {mode:o} readable by group or others"
 
 
+def test_export_rsa_key_writes_an_encrypted_pem_owner_only(tmp_path):
+    key = RSA.generate(2048).export_key(format="PEM", passphrase="secret")
+    path = tmp_path / "key.pem"
+    previous = os.umask(0o022)
+    try:
+        export_RSA_key(key, str(path))
+    finally:
+        os.umask(previous)
+    assert stat.S_IMODE(path.stat().st_mode) == 0o600
+    assert path.read_bytes() == key
+
+
+def test_export_rsa_key_writes_a_der_private_key_owner_only(tmp_path):
+    key = RSA.generate(2048).export_key(format="DER")
+    path = tmp_path / "key.der"
+    previous = os.umask(0o022)
+    try:
+        export_RSA_key(key, str(path))
+    finally:
+        os.umask(previous)
+    assert stat.S_IMODE(path.stat().st_mode) == 0o600
+    assert path.read_bytes() == key
+
+
+def test_export_rsa_key_creates_a_private_key_file_owner_only(
+        tmp_path, monkeypatch):
+    _public, secret = create_RSA_key()
+    path = tmp_path / "key.pem"
+    # without fchmod, the file keeps the mode that it was created with
+    monkeypatch.setattr(os, "fchmod", lambda fd, mode: None)
+    previous = os.umask(0o022)
+    try:
+        export_RSA_key(secret, str(path))
+    finally:
+        os.umask(previous)
+    assert stat.S_IMODE(path.stat().st_mode) == 0o600
+
+
 def test_export_rsa_key_tightens_an_existing_file(tmp_path):
     _public, secret = create_RSA_key()
     path = tmp_path / "key.pem"
