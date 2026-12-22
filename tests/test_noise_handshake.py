@@ -246,6 +246,23 @@ class TestKeyPersistence(unittest.TestCase):
             hs2 = NoiseHandShake(initiator=True, password=PASSWORD, path=path)
             self.assertEqual(hs1.pubkey, hs2.pubkey)
 
+    def test_export_private_key_tightens_an_existing_file(self):
+        import stat
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = f"{tmp}/node.key"
+            with open(path, "w") as f:
+                f.write("old key")
+            os.chmod(path, 0o644)
+            hs = NoiseHandShake(initiator=True, password=PASSWORD)
+
+            hs.export_private_key(path)
+
+            self.assertEqual(stat.S_IMODE(os.stat(path).st_mode), 0o600)
+            reloaded = NoiseHandShake(initiator=True, password=PASSWORD, path=path)
+            self.assertEqual(reloaded.pubkey, hs.pubkey)
+
     def test_requires_password_or_psk(self):
         with pytest.raises(ValueError):
             NoiseHandShake(initiator=True)

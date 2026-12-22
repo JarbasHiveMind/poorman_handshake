@@ -65,7 +65,8 @@ def create_private_key(name="PoorManHandshake", expires=None):
 def export_RSA_key(key: Union[str, bytes, RSA.RsaKey], path: str):
     """
     Exports an RSA key (public or private) to a file in PEM format.
-    Private-key files are created with owner-only permissions (0600).
+    Private-key files get owner-only permissions (0600), also when the file
+    already exists. Windows ignores this mode.
 
     Args:
         key (Union[str, bytes, RSA.RsaKey]): The RSA key to export. Can be a string, bytes, or an RSA.RsaKey object.
@@ -96,6 +97,9 @@ def export_RSA_key(key: Union[str, bytes, RSA.RsaKey], path: str):
     if private:
         flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC
         with os.fdopen(os.open(path, flags, 0o600), "wb") as f:
+            # the os.open mode does not apply to an existing file
+            if hasattr(os, "fchmod"):  # absent on Windows before Python 3.13
+                os.fchmod(f.fileno(), 0o600)
             f.write(key)
     else:
         with open(path, "wb") as f:

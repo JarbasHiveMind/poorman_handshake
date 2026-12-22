@@ -191,6 +191,9 @@ class NoiseHandShake:
         """Persists the static X25519 private key to a hex-encoded file."""
         flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC
         with os.fdopen(os.open(path, flags, 0o600), "wb") as f:
+            # the os.open mode does not apply to an existing file
+            if hasattr(os, "fchmod"):  # absent on Windows before Python 3.13
+                os.fchmod(f.fileno(), 0o600)
             f.write(hexlify(self._private_bytes()))
 
     @property

@@ -126,7 +126,7 @@ built from, usable directly for ad-hoc encryption or signing:
 - `sign_RSA` / `verify_RSA`: RSA-PSS signatures.
 - `load_RSA_key` / `export_RSA_key` / `create_RSA_key`: PEM key management.
 
-`export_RSA_key` creates private-key files with owner-only permissions (0600). Public-key files keep the permissions allowed by the process umask.
+`export_RSA_key` and `NoiseHandShake.export_private_key` set owner-only permissions (0600) on each private-key file that they write, also when the file already exists. `export_RSA_key` does not recognize encrypted DER as a private key. Public-key files keep the permissions allowed by the process umask. Windows gets no owner-only protection from this mode.
 
 ## Security caveats
 

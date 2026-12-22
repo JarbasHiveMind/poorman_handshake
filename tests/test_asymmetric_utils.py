@@ -127,6 +127,18 @@ def test_export_rsa_key_writes_rsa_private_key_object_owner_only(tmp_path):
     assert mode & 0o077 == 0, f"private key mode {mode:o} readable by group or others"
 
 
+def test_export_rsa_key_tightens_an_existing_file(tmp_path):
+    _public, secret = create_RSA_key()
+    path = tmp_path / "key.pem"
+    path.write_text("old key")
+    path.chmod(0o644)
+
+    export_RSA_key(secret, str(path))
+
+    assert stat.S_IMODE(path.stat().st_mode) == 0o600
+    assert path.read_text() == secret
+
+
 def test_export_rsa_key_keeps_public_key_default_permissions(tmp_path):
     previous = os.umask(0o022)
     try:
