@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.0.5a1](https://github.com/JarbasHiveMind/poorman_handshake/tree/2.0.5a1) (2026-12-22)
+
+[Full Changelog](https://github.com/JarbasHiveMind/poorman_handshake/compare/2.0.4a1...2.0.5a1)
+
+**Closed issues:**
+
+- export\_RSA\_key writes a private key with umask permissions \(0644 on umask 022\) [\#39](https://github.com/JarbasHiveMind/poorman_handshake/issues/39)
+
+**Merged pull requests:**
+
+- fix: create private RSA key files owner-only [\#40](https://github.com/JarbasHiveMind/poorman_handshake/pull/40) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [2.0.4a1](https://github.com/JarbasHiveMind/poorman_handshake/tree/2.0.4a1) (2026-11-13)
 
 [Full Changelog](https://github.com/JarbasHiveMind/poorman_handshake/compare/2.0.3a1...2.0.4a1)
