@@ -1,7 +1,9 @@
 """Tests for asymmetric encryption utilities (RSA operations)."""
 import tempfile
 import os
+import stat
 import pytest
+from Cryptodome.PublicKey import RSA
 from poorman_handshake.asymmetric.utils import (
     encrypt_RSA,
     decrypt_RSA,
@@ -87,6 +89,92 @@ def test_export_load_rsa_key():
         # Load and verify
         loaded_key = load_RSA_key(key_path)
         assert loaded_key.has_private()
+
+
+def test_export_rsa_key_writes_a_private_key_owner_only(tmp_path):
+    previous = os.umask(0o022)
+    try:
+        _public, secret = create_RSA_key()
+        path = str(tmp_path / "key.pem")
+        export_RSA_key(secret, path)
+    finally:
+        os.umask(previous)
+    mode = stat.S_IMODE(os.stat(path).st_mode)
+    assert mode & 0o077 == 0, f"private key mode {mode:o} readable by group or others"
+
+
+def test_export_rsa_key_writes_private_key_bytes_owner_only(tmp_path):
+    previous = os.umask(0o022)
+    try:
+        _public, secret = create_RSA_key()
+        path = str(tmp_path / "key.pem")
+        export_RSA_key(secret.encode("utf-8"), path)
+    finally:
+        os.umask(previous)
+    mode = stat.S_IMODE(os.stat(path).st_mode)
+    assert mode & 0o077 == 0, f"private key mode {mode:o} readable by group or others"
+
+
+def test_export_rsa_key_writes_rsa_private_key_object_owner_only(tmp_path):
+    previous = os.umask(0o022)
+    try:
+        _public, secret = create_RSA_key()
+        path = str(tmp_path / "key.pem")
+        export_RSA_key(RSA.import_key(secret), path)
+    finally:
+        os.umask(previous)
+    mode = stat.S_IMODE(os.stat(path).st_mode)
+    assert mode & 0o077 == 0, f"private key mode {mode:o} readable by group or others"
+
+
+def test_export_rsa_key_tightens_an_existing_file(tmp_path):
+    _public, secret = create_RSA_key()
+    path = tmp_path / "key.pem"
+    path.write_text("old key")
+    path.chmod(0o644)
+
+    export_RSA_key(secret, str(path))
+
+    assert stat.S_IMODE(path.stat().st_mode) == 0o600
+    assert path.read_text() == secret
+
+
+def test_export_rsa_key_keeps_the_old_file_when_the_mode_cannot_be_set(
+        tmp_path, monkeypatch):
+    _public, secret = create_RSA_key()
+    path = tmp_path / "key.pem"
+    path.write_bytes(b"old key")
+
+    def refuse(fd, mode):
+        raise PermissionError("not the owner")
+
+    monkeypatch.setattr(os, "fchmod", refuse)
+    with pytest.raises(PermissionError):
+        export_RSA_key(secret, str(path))
+
+    assert path.read_bytes() == b"old key"
+
+
+def test_export_rsa_key_leaves_no_bytes_of_a_longer_file(tmp_path):
+    _public, secret = create_RSA_key()
+    path = tmp_path / "key.pem"
+    path.write_bytes(b"x" * 10000)
+
+    export_RSA_key(secret, str(path))
+
+    assert path.read_bytes() == secret.encode("utf-8")
+
+
+def test_export_rsa_key_keeps_public_key_default_permissions(tmp_path):
+    previous = os.umask(0o022)
+    try:
+        public, _secret = create_RSA_key()
+        path = str(tmp_path / "public.pem")
+        export_RSA_key(public, path)
+    finally:
+        os.umask(previous)
+    mode = stat.S_IMODE(os.stat(path).st_mode)
+    assert mode & 0o077 != 0
 
 
 def test_hybrid_encrypt_decrypt():

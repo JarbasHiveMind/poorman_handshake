@@ -246,6 +246,58 @@ class TestKeyPersistence(unittest.TestCase):
             hs2 = NoiseHandShake(initiator=True, password=PASSWORD, path=path)
             self.assertEqual(hs1.pubkey, hs2.pubkey)
 
+    def test_export_private_key_tightens_an_existing_file(self):
+        import stat
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = f"{tmp}/node.key"
+            with open(path, "w") as f:
+                f.write("old key")
+            os.chmod(path, 0o644)
+            hs = NoiseHandShake(initiator=True, password=PASSWORD)
+
+            hs.export_private_key(path)
+
+            self.assertEqual(stat.S_IMODE(os.stat(path).st_mode), 0o600)
+            reloaded = NoiseHandShake(initiator=True, password=PASSWORD, path=path)
+            self.assertEqual(reloaded.pubkey, hs.pubkey)
+
+    def test_export_private_key_keeps_the_old_file_when_the_mode_cannot_be_set(self):
+        import tempfile
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = f"{tmp}/node.key"
+            with open(path, "wb") as f:
+                f.write(b"old key")
+            hs = NoiseHandShake(initiator=True, password=PASSWORD)
+
+            refuse = PermissionError("not the owner")
+            with mock.patch("os.fchmod", side_effect=refuse):
+                with self.assertRaises(PermissionError):
+                    hs.export_private_key(path)
+
+            with open(path, "rb") as f:
+                self.assertEqual(f.read(), b"old key")
+
+    def test_export_private_key_leaves_no_bytes_of_a_longer_file(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = f"{tmp}/node.key"
+            with open(path, "wb") as f:
+                f.write(b"x" * 10000)
+            hs = NoiseHandShake(initiator=True, password=PASSWORD)
+
+            hs.export_private_key(path)
+
+            with open(path, "rb") as f:
+                written = f.read()
+            self.assertEqual(len(written), 64)
+            reloaded = NoiseHandShake(initiator=True, password=PASSWORD, path=path)
+            self.assertEqual(reloaded.pubkey, hs.pubkey)
+
     def test_requires_password_or_psk(self):
         with pytest.raises(ValueError):
             NoiseHandShake(initiator=True)
