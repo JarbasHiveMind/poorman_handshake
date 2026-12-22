@@ -91,7 +91,6 @@ def test_export_load_rsa_key():
         assert loaded_key.has_private()
 
 
-@pytest.mark.xfail(strict=True, reason="poorman_handshake#39", raises=AssertionError)
 def test_export_rsa_key_writes_a_private_key_owner_only(tmp_path):
     previous = os.umask(0o022)
     try:
@@ -104,7 +103,6 @@ def test_export_rsa_key_writes_a_private_key_owner_only(tmp_path):
     assert mode & 0o077 == 0, f"private key mode {mode:o} readable by group or others"
 
 
-@pytest.mark.xfail(strict=True, reason="poorman_handshake#39", raises=AssertionError)
 def test_export_rsa_key_writes_private_key_bytes_owner_only(tmp_path):
     previous = os.umask(0o022)
     try:
@@ -117,7 +115,6 @@ def test_export_rsa_key_writes_private_key_bytes_owner_only(tmp_path):
     assert mode & 0o077 == 0, f"private key mode {mode:o} readable by group or others"
 
 
-@pytest.mark.xfail(strict=True, reason="poorman_handshake#39", raises=AssertionError)
 def test_export_rsa_key_writes_rsa_private_key_object_owner_only(tmp_path):
     previous = os.umask(0o022)
     try:

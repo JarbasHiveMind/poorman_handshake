@@ -237,7 +237,7 @@ Low-level RSA operations in `poorman_handshake.asymmetric.utils`:
 - `hybrid_encrypt_RSA(public_key, plaintext) -> bytes`: RSA + AES-GCM for arbitrary-length payloads.
 - `hybrid_decrypt_RSA(secret_key, ciphertext) -> bytes`: Decrypt hybrid ciphertext.
 - `load_RSA_key(path) -> RSA.RsaKey`: Load PEM key from file.
-- `export_RSA_key(key, path) -> None`: Save PEM key to file.
+- `export_RSA_key(key, path) -> None`: Save a PEM key to file. Private-key files are created with owner-only permissions (0600); public-key files keep the permissions allowed by the process umask.
 
 ## Symmetric Path (Password Utilities)
 

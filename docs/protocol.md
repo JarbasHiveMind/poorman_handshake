@@ -126,6 +126,8 @@ built from, usable directly for ad-hoc encryption or signing:
 - `sign_RSA` / `verify_RSA`: RSA-PSS signatures.
 - `load_RSA_key` / `export_RSA_key` / `create_RSA_key`: PEM key management.
 
+`export_RSA_key` creates private-key files with owner-only permissions (0600). Public-key files keep the permissions allowed by the process umask.
+
 ## Security caveats
 
 This library is the bootstrap primitive, not a full secure-transport stack.

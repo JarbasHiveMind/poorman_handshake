@@ -65,6 +65,7 @@ def create_private_key(name="PoorManHandshake", expires=None):
 def export_RSA_key(key: Union[str, bytes, RSA.RsaKey], path: str):
     """
     Exports an RSA key (public or private) to a file in PEM format.
+    Private-key files are created with owner-only permissions (0600).
 
     Args:
         key (Union[str, bytes, RSA.RsaKey]): The RSA key to export. Can be a string, bytes, or an RSA.RsaKey object.
@@ -76,12 +77,29 @@ def export_RSA_key(key: Union[str, bytes, RSA.RsaKey], path: str):
     base = os.path.dirname(path)
     if base:
         os.makedirs(base, exist_ok=True)
+    private = isinstance(key, RSA.RsaKey) and key.has_private()
     if isinstance(key, RSA.RsaKey):
         key = key.export_key(format="PEM")
     if isinstance(key, str):
         key = key.encode("utf-8")
-    with open(path, "wb") as f:
-        f.write(key)
+    if not private and isinstance(key, bytes):
+        # This also covers encrypted PEM, which cannot be imported without a
+        # passphrase. Opaque bytes still follow the import fallback below.
+        private = b"PRIVATE KEY-----" in key
+    if not private:
+        try:
+            private = RSA.import_key(key).has_private()
+        except (ValueError, TypeError, IndexError):
+            # Export has always accepted opaque bytes; classification must not
+            # reject input that the write itself can handle.
+            pass
+    if private:
+        flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC
+        with os.fdopen(os.open(path, flags, 0o600), "wb") as f:
+            f.write(key)
+    else:
+        with open(path, "wb") as f:
+            f.write(key)
 
 
 # (realpath) -> (sha256(pem), RsaKey). RSA.import_key runs a full
