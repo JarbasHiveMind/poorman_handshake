@@ -34,6 +34,7 @@ from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey
 from noise.connection import Keypair, NoiseConnection
 
 from poorman_handshake._private_file import write_private
+from poorman_handshake._text import encode_secret
 
 XX_PSK2 = b"Noise_XXpsk2_25519_ChaChaPoly_SHA256"
 KK_PSK0 = b"Noise_KKpsk0_25519_ChaChaPoly_SHA256"
@@ -64,7 +65,7 @@ def derive_psk(
         bytes: A 32-byte pre-shared key suitable for the Noise ``psk`` slot.
     """
     if isinstance(password, str):
-        password = password.encode("utf-8")
+        password = encode_secret(password, "password")
     if salt is None:
         if node_id is not None:
             if isinstance(node_id, str):
