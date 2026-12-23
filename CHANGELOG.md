@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.0.6a1](https://github.com/JarbasHiveMind/poorman_handshake/tree/2.0.6a1) (2026-12-23)
+
+[Full Changelog](https://github.com/JarbasHiveMind/poorman_handshake/compare/2.0.5a2...2.0.6a1)
+
+**Merged pull requests:**
+
+- fix: keep a secret out of its encoding error [\#44](https://github.com/JarbasHiveMind/poorman_handshake/pull/44) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [2.0.5a2](https://github.com/JarbasHiveMind/poorman_handshake/tree/2.0.5a2) (2026-12-22)
 
 [Full Changelog](https://github.com/JarbasHiveMind/poorman_handshake/compare/2.0.5a1...2.0.5a2)
