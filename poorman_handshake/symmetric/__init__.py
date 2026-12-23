@@ -1,3 +1,4 @@
+from poorman_handshake._text import encode_secret
 from poorman_handshake.symmetric.utils import *
 from poorman_handshake.symmetric.strength import (
     check_password_strength,
@@ -71,7 +72,7 @@ class PasswordHandShake:
 
     @property
     def secret(self):
-        dk = hashlib.pbkdf2_hmac('sha256', self.password.encode("utf-8"),
+        dk = hashlib.pbkdf2_hmac('sha256', encode_secret(self.password, "password"),
                                  self.salt, 100000)
         return dk
 

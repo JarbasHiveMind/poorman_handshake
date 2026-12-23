@@ -1,6 +1,8 @@
 from Cryptodome.Hash import SHA256
 from Cryptodome.Random import get_random_bytes
 
+from poorman_handshake._text import encode_secret
+
 
 def generate_iv(key_length=8):
     """Generate a random string of letters and digits """
@@ -15,7 +17,7 @@ def create_hsub(text, iv=None, hsublen=48):
     # Generate a 64bit random IV if none is provided.
     if iv is None:
         iv = generate_iv()
-    hashed = SHA256.new(iv + text.encode("utf-8")).digest()
+    hashed = SHA256.new(iv + encode_secret(text, "password")).digest()
     # Concatenate our IV with a SHA256 hash of text + IV.
     hsub = iv + hashed
     return hsub.hex()[:hsublen]

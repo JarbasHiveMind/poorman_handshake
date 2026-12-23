@@ -10,6 +10,15 @@ from Cryptodome.PublicKey import RSA
 from Cryptodome.Signature import pss
 
 from poorman_handshake._private_file import write_private
+from poorman_handshake._text import encode_secret
+
+
+def _import_private_key(key: Union[str, bytes, RSA.RsaKey]) -> RSA.RsaKey:
+    if isinstance(key, RSA.RsaKey):
+        return key
+    if isinstance(key, str):
+        key = encode_secret(key, "private key")
+    return RSA.import_key(key)
 
 
 def export_private_key(path, key=None):
@@ -85,7 +94,7 @@ def export_RSA_key(key: Union[str, bytes, RSA.RsaKey], path: str):
     if isinstance(key, RSA.RsaKey):
         key = key.export_key(format="PEM")
     if isinstance(key, str):
-        key = key.encode("utf-8")
+        key = encode_secret(key, "RSA key")
     if not private and isinstance(key, bytes):
         # This also covers encrypted PEM, which cannot be imported without a
         # passphrase. Opaque bytes still follow the import fallback below.
@@ -191,10 +200,7 @@ def decrypt_RSA(secret_key: Union[str, bytes, RSA.RsaKey], ciphertext: Union[str
     Returns:
         bytes: The decrypted plaintext.
     """
-    if isinstance(secret_key, RSA.RsaKey):
-        key = secret_key
-    else:
-        key = RSA.import_key(secret_key)
+    key = _import_private_key(secret_key)
     cipher = PKCS1_OAEP.new(key)
     if isinstance(ciphertext, str):
         ciphertext = ciphertext.encode("utf-8")
@@ -212,10 +218,7 @@ def sign_RSA(secret_key: Union[str, bytes, RSA.RsaKey], message: Union[str, byte
     Returns:
         bytes: The signature of the message.
     """
-    if isinstance(secret_key, RSA.RsaKey):
-        key = secret_key
-    else:
-        key = RSA.import_key(secret_key)
+    key = _import_private_key(secret_key)
     if isinstance(message, str):
         message = message.encode("utf-8")
     h = SHA256.new(message)
@@ -312,10 +315,7 @@ def hybrid_decrypt_RSA(secret_key: Union[str, bytes, RSA.RsaKey],
     """
     from Cryptodome.Cipher import AES
 
-    if isinstance(secret_key, RSA.RsaKey):
-        key = secret_key
-    else:
-        key = RSA.import_key(secret_key)
+    key = _import_private_key(secret_key)
 
     # Unpack: rsa_len (2B) || rsa_ciphertext || nonce (16B) || tag (16B) || aes_ciphertext
     rsa_len = int.from_bytes(ciphertext[:2], "big")
