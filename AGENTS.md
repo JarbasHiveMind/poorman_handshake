@@ -23,9 +23,11 @@
 uv venv
 uv pip install --python .venv/bin/python --prerelease=allow -e ".[test]"
 .venv/bin/python -m pytest tests/ -q
-ruff check
+uvx ruff check .
 python3 docs/check_examples.py
 ```
+
+`lint.yml` takes its ruff release from gh-automations. A different ruff release can report other findings.
 
 ## CI (`.github/workflows/`)
 
@@ -36,8 +38,8 @@ python3 docs/check_examples.py
 | `lint.yml` | `ruff check` |
 | `license_check.yml` | License check of the dependencies |
 | `pip_audit.yml` | Vulnerability audit of the dependencies |
-| `repo_health.yml` | Repository checks, with `version.py` as the version file |
-| `release_workflow.yml` | Publishes an alpha when a pull request merges to `dev` |
+| `repo-health.yml` | Repository checks, with `version.py` as the version file |
+| `release_workflow.yml` | Publishes an alpha when a pull request merges to `dev`, unless it changes only documentation |
 | `publish_stable.yml` | Publishes a stable release from `master` |
 
 ## Rules

@@ -57,7 +57,7 @@ The message layout is that of hSub (hashed subject), which the Usenet remailers 
 
 `HandShake` and `HalfHandShake` encrypt 32 random bytes with RSA-OAEP and sign them with RSA-PSS.
 
-- There is no forward secrecy. A person who records a session and later gets the private key can decrypt the key material.
+- There is no forward secrecy. A person who records a `HalfHandShake` session and later gets the private key of the receiver can compute the session key. For `HandShake`, this person needs the private keys of both peers.
 - Authentication depends on the public key. A signature shows something only when you know who owns the key. The scripts `examples/simple_mitm.py` and `examples/tofu_mitm.py` show an attacker in the middle when the keys are not checked.
 - `HalfHandShake` uses the random bytes of the sender only.
 
