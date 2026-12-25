@@ -1,145 +1,120 @@
-# Handshake protocol reference
+# Protocol reference
+<!-- agent-hint
+covers: message layouts, key derivation, constants and the HiveMind use of the library
+source: poorman_handshake/noise/__init__.py, poorman_handshake/symmetric/utils.py, poorman_handshake/symmetric/__init__.py, poorman_handshake/asymmetric/__init__.py, poorman_handshake/asymmetric/utils.py
+generated: no
+verify: python3 docs/check_examples.py
+see: security.md
+-->
 
-This page documents how the three handshake variants in `poorman_handshake`
-derive a shared secret, and where each fits in the HiveMind mesh. For the
-quickstart and API surface, see the [README](../README.md).
+This page tells how each handshake builds its messages and its key. Use it to write a peer in another language or to check a change to the wire format.
 
-## Where this sits in HiveMind
+## Noise handshake
 
-A HiveMind satellite and the [hivemind-core](https://github.com/JarbasHiveMind/HiveMind-core)
-hub establish an encrypted channel before exchanging any bus traffic. The
-shared secret produced by a handshake here is the input to that channel's
-authenticated symmetric encryption. The access key handed out by
-`hivemind-core add-client` is the pre-shared password consumed by the
-password path below.
+`NoiseHandShake` uses the [Noise Protocol Framework](https://noiseprotocol.org/noise.html) through the `noiseprotocol` library. The cipher suite is X25519, ChaCha20-Poly1305 and SHA-256. The default pattern is `XXpsk2`:
 
-## Symmetric path: `PasswordHandShake`
-
-Both parties already share a password and derive a symmetric key without ever
-sending the password over the wire. This is Usenet **hSub** (hashed-subject)
-addressing repurposed as a key-confirmation step.
-
-> **It is not a PAKE, despite the shape.** A checkable image of the password
-> (`SHA256(IV ‖ password)`, IV public) travels on the wire, so a passive
-> observer can mount an **offline dictionary attack** against a weak password.
-> Use a high-entropy access key here, and read [`security.md`](security.md)
-> before relying on this path. It is a worked example of why the distinction
-> matters.
-
-1. Each party generates a random 64-bit IV (`generate_iv`).
-2. Each derives a **hsub** (hashed subject) binding the IV to the password
-   (`create_hsub`) and sends it as the handshake message.
-3. On receipt, each party extracts the peer's IV (`iv_from_hsub`) and verifies
-   the hsub against the shared password (`match_hsub`). A mismatch means the
-   peer does not hold the password, so the handshake is rejected. A hsub that
-   carries the receiver's own IV is also rejected: it is the receiver's own
-   message sent back, which any peer can do without the password, and it
-   would make the salt all zero bytes.
-4. The two IVs are XORed into a common salt, and the final key is derived with
-   PBKDF2-HMAC-SHA256 over the password and that salt.
-
-Because the salt mixes both IVs, neither side alone fixes the key, and the
-password itself never travels.
-
-```python
-from poorman_handshake import PasswordHandShake
-from secrets import compare_digest
-
-a = PasswordHandShake("shared access key")
-b = PasswordHandShake("shared access key")
-ha, hb = a.generate_handshake(), b.generate_handshake()
-assert a.receive_and_verify(hb) and b.receive_and_verify(ha)
-assert compare_digest(a.secret, b.secret)
+```mermaid
+sequenceDiagram
+    participant I as Initiator
+    participant R as Responder
+    I->>R: e
+    R->>I: e, ee, s, es, psk
+    I->>R: s, se
 ```
 
-## Asymmetric path: `HandShake`
+With `remote_pubkey`, the pattern is `KKpsk0`. Each peer holds the static public key of the other before the first message:
 
-Mutual RSA key agreement where **both** parties contribute randomness, so a
-single compromised party cannot dictate the key.
-
-1. Each party owns an RSA keypair (generated, or loaded from a PEM file via the
-   `path` constructor argument for a stable identity).
-2. Public keys are exchanged out of band and loaded with `load_public`.
-3. Each party picks a random secret, signs it (RSA-PSS), encrypts it to the
-   peer's public key (RSA-OAEP), and sends the concatenation as the handshake.
-4. `receive_and_verify` checks the signature against the peer's public key,
-   decrypts the peer's secret, and XORs it with the locally chosen secret.
-   When the signature does not verify, it raises `InvalidSignatureError` (a
-   `ValueError`) and does not change `secret`.
-
-The final `secret` is the XOR of both contributions, so it is identical on both
-ends and depends on input from each.
-
-```python
-from poorman_handshake import HandShake
-from secrets import compare_digest
-
-a, b = HandShake(), HandShake()
-a.load_public(b.pubkey); b.load_public(a.pubkey)
-ha, hb = a.generate_handshake(), b.generate_handshake()
-a.receive_and_verify(hb); b.receive_and_verify(ha)
-assert compare_digest(a.secret, b.secret)
+```mermaid
+sequenceDiagram
+    participant I as Initiator
+    participant R as Responder
+    I->>R: psk, e, es, ss
+    R->>I: e, ee, se
 ```
 
-### One-way: `HalfHandShake`
+The pre-shared key is `argon2id(password, salt)` with a 32-byte output. The salt is `SHA-256(node_id)`. You can give a different `salt` to `derive_psk`. After the last message, each direction has its own `CipherState` with a message counter.
 
-Subclass of `HandShake` for asymmetric trust: the **sender** chooses the secret
-and the **receiver** authenticates the sender. Only the sender's contribution
-is used (no XOR), so only the receiver needs the sender's public key in
-advance.
+## Password handshake
 
-```python
-from poorman_handshake import HalfHandShake
-from secrets import compare_digest
-
-sender, receiver = HalfHandShake(), HalfHandShake()
-receiver.load_public(sender.pubkey)            # sender pubkey known to receiver
-shake = sender.generate_handshake(receiver.pubkey)
-receiver.receive_and_verify(shake)
-assert compare_digest(receiver.secret, sender.secret)
+```mermaid
+sequenceDiagram
+    participant A as Peer A
+    participant B as Peer B
+    A->>B: hex(IV_A, SHA256(IV_A, password)), 48 characters
+    B->>A: hex(IV_B, SHA256(IV_B, password)), 48 characters
+    Note over A,B: salt = IV_A XOR IV_B
+    Note over A,B: key = PBKDF2-HMAC-SHA256(password, salt)
 ```
 
-## Identity and trust models
+1. Each peer makes a random 8-byte IV.
+2. The message (an hSub, or hashed subject) is the IV followed by `SHA256(IV, password)`, as hex text cut to 48 characters.
+3. A receiver computes the hash again with the IV of the sender and compares. `match_hsub` accepts 48 to 80 characters.
+4. The salt is the XOR of the two IVs. The key is PBKDF2-HMAC-SHA256 of the password and the salt.
 
-`HandShake(path=...)` loads or creates a persistent private key, giving a node a
-stable public identity across restarts. With stable keys you can layer a trust
-model on top of the raw exchange:
+The module `poorman_handshake.symmetric.utils` has these functions:
 
-- **TOFU (trust on first use)**: pin a peer's public key the first time it is
-  seen and reject changes after that. See `examples/tofu_handshake.py`.
-- **Pre-distributed keys**: ship known public keys out of band and refuse
-  unknown peers. See `examples/static_handshake.py`.
+<!-- table: symmetric-utils -->
+| Function | What it does |
+| :--- | :--- |
+| `generate_iv(key_length=8)` | Returns random bytes |
+| `create_hsub(text, iv=None, hsublen=48)` | Returns the hex message for a text |
+| `match_hsub(hsub, subject)` | Tells if a message matches a text |
+| `iv_from_hsub(hsub, digits=16)` | Returns the IV of a message, or `False` |
 
-The `examples/*_mitm.py` scripts demonstrate why out-of-band public-key
-validation matters: without it, an attacker who can relay messages can sit
-between two parties. The signature step prevents tampering, but only if each
-side already knows the other's authentic public key.
+## RSA handshake
 
-## Low-level RSA helpers
+Each peer makes 32 random bytes. It encrypts them with the public key of the peer (RSA-OAEP, with the PyCryptodome default hash SHA-1). It signs the ciphertext with its own private key (RSA-PSS with SHA-256). The message is `hex(signature, ciphertext)`.
 
-`poorman_handshake.asymmetric.utils` exposes the primitives the handshake is
-built from, usable directly for ad-hoc encryption or signing:
+```mermaid
+sequenceDiagram
+    participant A as Peer A
+    participant B as Peer B
+    A->>B: hex(signature_A, OAEP(pub_B, secret_A))
+    B->>A: hex(signature_B, OAEP(pub_A, secret_B))
+    Note over A,B: key = secret_A XOR secret_B
+```
 
-- `encrypt_RSA` / `decrypt_RSA`: RSA-OAEP for short payloads.
-- `hybrid_encrypt_RSA` / `hybrid_decrypt_RSA`: RSA-wrapped AES-GCM for
-  arbitrary-length payloads.
-- `sign_RSA` / `verify_RSA`: RSA-PSS signatures.
-- `load_RSA_key` / `export_RSA_key` / `create_RSA_key`: PEM key management.
+`HalfHandShake` sends one message. The key is the 32 bytes of the sender.
 
-`export_RSA_key` and `NoiseHandShake.export_private_key` set owner-only permissions (0600) on each private-key file that they write, also when the file already exists. If the mode cannot be set, for example on a file that another user owns, the export raises `PermissionError` and leaves the old file unchanged. `export_RSA_key` does not recognize encrypted DER as a private key. Public-key files keep the permissions allowed by the process umask. Windows gets no owner-only protection from this mode.
+The output of `hybrid_encrypt_RSA` has these parts, in order:
 
-## Security caveats
+1. Length of the RSA ciphertext, 2 bytes, big-endian.
+2. The RSA-OAEP ciphertext of a 32-byte AES key.
+3. The AES-GCM nonce, 16 bytes.
+4. The AES-GCM tag, 16 bytes.
+5. The AES-GCM ciphertext.
 
-This library is the bootstrap primitive, not a full secure-transport stack.
-The derived `secret` must be used with authenticated encryption (AES-GCM,
-ChaCha20-Poly1305), and public-key distribution must be validated out of band.
+## Constants
 
-Both paths have real limits that shape when they are safe to use: the password
-path is offline-guessable and only safe with a high-entropy key, and the RSA
-path provides **no forward secrecy**. These are analyzed in depth, with the
-threat model, the exact attacks, and why they are a cautionary tale about
-composing your own crypto, in [`security.md`](security.md). Read it before
-using either handshake outside its original context.
+<!-- table: constants -->
+| Name | Value | Meaning |
+| :--- | :--- | :--- |
+| `XX_PSK2` | `Noise_XXpsk2_25519_ChaChaPoly_SHA256` | Default Noise pattern |
+| `KK_PSK0` | `Noise_KKpsk0_25519_ChaChaPoly_SHA256` | Pattern when `remote_pubkey` is given |
+| `_PSK_SALT` | `poorman_handshake:noise:psk:v1` | Salt when there is no `node_id` and no `salt` |
+| `time_cost` | `3` | argon2id iterations |
+| `memory_cost` | `65536` | argon2id memory in KiB |
+| `parallelism` | `1` | argon2id lanes |
+| `hash_len` | `32` | Length of the pre-shared key in bytes |
+| `pbkdf2_iterations` | `100000` | PBKDF2 iterations of the password handshake |
+| `hsublen` | `48` | Characters in a password handshake message |
+| `DEFAULT_MIN_BITS` | `40.0` | Password strength limit in bits |
+| `_ZXCVBN_MAX_LEN` | `72` | Characters that the strength estimate reads |
+| `key_size` | `2048` | Default RSA key size in bits |
+| `secret_bytes` | `32` | Random bytes that an RSA peer makes |
+
+## Use in HiveMind
+
+The prereleases of [hivemind-core](https://github.com/JarbasHiveMind/HiveMind-core) and [hivemind-bus-client](https://github.com/JarbasHiveMind/hivemind-websocket-client) run the protocol v3 handshake with `NoiseHandShake`. The stable release of hivemind-core does not.
+
+In those prereleases, `hivemind-core add-client` checks a password that you give with `check_password_strength`, unless you pass `--allow-weak-password`. The `hivemind-core derive-psk` command prints the result of `derive_psk`. The access key is an identifier, not the password.
+
+## References
+
+- T. Perrin, [The Noise Protocol Framework](https://noiseprotocol.org/noise.html).
+- RFC 9106, Argon2 Memory-Hard Function for Password Hashing and Proof-of-Work Applications, [doi:10.17487/RFC9106](https://doi.org/10.17487/RFC9106).
+- RFC 8018, PKCS #5: Password-Based Cryptography Specification Version 2.1, [doi:10.17487/RFC8018](https://doi.org/10.17487/RFC8018).
+- RFC 8017, PKCS #1: RSA Cryptography Specifications Version 2.2, [doi:10.17487/RFC8017](https://doi.org/10.17487/RFC8017).
 
 ---
-[Home](../README.md) · [Security analysis →](security.md)
+[← Prev](rsa.md) · [Home](index.md) · [Next →](security.md)
