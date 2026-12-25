@@ -7,7 +7,7 @@ verify: python3 docs/check_examples.py
 see: protocol.md, security.md
 -->
 
-This page shows `PasswordHandShake`, which derives a key from a password that both peers hold. It is for peers that use HiveMind protocol v0 to v2. For other work, use the [Noise handshake](noise.md).
+This page shows `PasswordHandShake`, which derives a key from a password that both peers hold. It is for peers that use the password handshake of HiveMind protocol v1 or v2. For other work, use the [Noise handshake](noise.md).
 
 ## Example
 

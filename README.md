@@ -50,7 +50,7 @@ In a real program, each peer holds one object and sends the message bytes over y
 | Class | Use it for |
 | :--- | :--- |
 | `NoiseHandShake` | All work that does not need an older peer. It is the key exchange of HiveMind protocol v3. |
-| `PasswordHandShake` | Peers that use HiveMind protocol v0 to v2. |
+| `PasswordHandShake` | Peers that use the password handshake of HiveMind protocol v1 or v2. |
 | `HandShake`, `HalfHandShake` | Peers that use an RSA key exchange. |
 
 `PasswordHandShake` and the RSA classes have no forward secrecy, and they emit a `DeprecationWarning`. Read the [security page](docs/security.md) before you use one of them.
