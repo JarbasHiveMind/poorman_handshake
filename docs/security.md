@@ -51,7 +51,7 @@ for guess in wordlist:
 
 Against this test, use a long random password of at least 128 bits. The strength check of the constructor refuses weak passwords, but it does not make a password random.
 
-The message layout is that of hSub (hashed subject), which the Usenet remailers use to find mail for a recipient. In that use, a separate encryption layer protects the content. In this class there is no other layer.
+The message layout is that of hSub (hashed subject), from the Usenet remailers. There, a recipient computes the hash again for each subject line to find its own mail. In that use, a separate encryption layer protects the content. In this class there is no other layer.
 
 ## RSA handshake
 
