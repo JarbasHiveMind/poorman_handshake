@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.0.6a2](https://github.com/JarbasHiveMind/poorman_handshake/tree/2.0.6a2) (2026-12-25)
+
+[Full Changelog](https://github.com/JarbasHiveMind/poorman_handshake/compare/2.0.6a1...2.0.6a2)
+
+**Merged pull requests:**
+
+- docs: rewrite the README and add a docs folder [\#46](https://github.com/JarbasHiveMind/poorman_handshake/pull/46) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [2.0.6a1](https://github.com/JarbasHiveMind/poorman_handshake/tree/2.0.6a1) (2026-12-23)
 
 [Full Changelog](https://github.com/JarbasHiveMind/poorman_handshake/compare/2.0.5a2...2.0.6a1)
